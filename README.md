@@ -99,8 +99,9 @@ injected per job via `env_from`, so isolation is enforced server-side.
 
 ## Observability
 
-**Airflow UI** — `scripts/07-port-forward.sh`, then http://localhost:8080
-(admin/admin). Grid view shows per-task state, logs, and retry attempts.
+**Airflow UI** — `scripts/07-port-forward.sh`, then [http://localhost:8080](http://localhost:8080/) (admin/admin). Grid view shows per-task state, logs, and retry attempts.
+
+**MinIO Console** — `scripts/07-port-forward.sh`, then [http://localhost:9001](http://localhost:9001/) (minioadmin/minioadmin123). Use it to inspect buckets, objects, and upload/download activity.
 
 **Logs from a specific worker pod** with kubectl while a task runs:
 
