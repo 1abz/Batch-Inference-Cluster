@@ -24,7 +24,6 @@ batch size.
 from __future__ import annotations
 
 import json
-import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -37,8 +36,6 @@ NAMESPACE = "mlops"
 WORKER_IMAGE = "helical-worker:0.1"  # built into Minikube's docker daemon; never pulled
 MINIO_ENDPOINT = "minio.mlops.svc.cluster.local:9000"
 
-log = logging.getLogger(__name__)
-
 
 def load_job_specs() -> list[dict]:
     """Airflow Variable overrides the file, so ops can re-point jobs without a deploy."""
@@ -47,11 +44,6 @@ def load_job_specs() -> list[dict]:
         return json.loads(raw)
     with open(Path(__file__).parent / "jobs.json", encoding="utf-8") as fh:
         return json.load(fh)
-
-
-def sla_miss_alert(dag, task_list, blocking_task_list, slas, blocking_tis):
-    # Local demo: log it. In production this would page (Slack/PagerDuty hook).
-    log.error("SLA MISS in dag=%s tasks=%s slas=%s", dag.dag_id, task_list, slas)
 
 
 SHARED_VOLUME = k8s.V1Volume(
@@ -72,7 +64,7 @@ default_args = {
     "retries": 2,                       # DAG-level retry policy
     "retry_delay": timedelta(minutes=1),
     "retry_exponential_backoff": True,
-    "sla": timedelta(minutes=15),       # per-task SLA; misses hit sla_miss_alert
+    "execution_timeout": timedelta(minutes=30),
 }
 
 with DAG(
@@ -83,7 +75,6 @@ with DAG(
     catchup=False,
     max_active_tasks=4,           # bound parallel worker pods on a small cluster
     default_args=default_args,
-    sla_miss_callback=sla_miss_alert,
     tags=["helical", "batch-inference"],
 ) as dag:
 

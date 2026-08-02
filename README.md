@@ -118,10 +118,10 @@ and persisted on the logs PVC, so post-mortems don't need the pod. To keep
 failed pods around while debugging, switch to
 `on_finish_action="keep_pod"` temporarily.
 
-**Retries & SLA** — DAG `default_args` set `retries=2` with exponential
-backoff, and a 15-minute per-task `sla` wired to an `sla_miss_callback` that
-logs the miss (stand-in for a pager hook). Misses also appear under
-Browse → SLA Misses in the UI.
+**Retries & timeouts** — DAG `default_args` set `retries=2` with exponential
+backoff, and a 30-minute `execution_timeout` per task. A runaway task fails
+outright once it hits the timeout, letting the retry policy take over
+instead of leaving it to run indefinitely.
 
 ## Design decisions & trade-offs
 
