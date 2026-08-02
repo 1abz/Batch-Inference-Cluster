@@ -1,0 +1,14 @@
+[
+  {
+    "job_id": "job-a-001",
+    "config_path": "/data/configs/job_a.yaml",
+    "bucket": "team-a",
+    "credentials_secret": "minio-team-a-creds"
+  },
+  {
+    "job_id": "job-b-001",
+    "config_path": "/data/configs/job_b.yaml",
+    "bucket": "team-b",
+    "credentials_secret": "minio-team-b-creds"
+  }
+]

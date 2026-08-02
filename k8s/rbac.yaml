@@ -1,0 +1,23 @@
+# RBAC for the batch-inference platform.
+#
+# Two identities exist in the `mlops` namespace:
+#
+# 1. The Airflow scheduler/executor service account — created and bound by the
+#    official Airflow Helm chart (rbac.create=true, see k8s/airflow-values.yaml).
+#    It gets exactly the pod create/watch/delete permissions the
+#    KubernetesExecutor and KubernetesPodOperator need, scoped to this
+#    namespace only.
+#
+# 2. `worker-sa` (below) — the identity the actual inference pods run as.
+#    Workers talk to MinIO over the network, never to the Kubernetes API, so
+#    this SA is bound to NOTHING and does not even mount an API token.
+#    Compromising a worker pod yields zero cluster privileges.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: worker-sa
+  namespace: mlops
+  labels:
+    app.kubernetes.io/part-of: helical-batch-inference
+automountServiceAccountToken: false

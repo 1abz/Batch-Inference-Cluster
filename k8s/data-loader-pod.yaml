@@ -1,0 +1,26 @@
+# Throwaway utility pod used by scripts/05-load-sample-data.sh.
+# Mounts the shared PVC (to drop job config files) and carries the `mc`
+# client (to upload CSVs into the per-team buckets). Deleted after loading.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: data-loader
+  namespace: mlops
+  labels:
+    app.kubernetes.io/part-of: helical-batch-inference
+spec:
+  restartPolicy: Never
+  containers:
+    - name: loader
+      image: minio/mc:latest
+      command: ["/bin/sh", "-c", "sleep 3600"]
+      volumeMounts:
+        - name: shared-data
+          mountPath: /data
+      resources:
+        requests: {cpu: 50m, memory: 64Mi}
+        limits: {cpu: 200m, memory: 128Mi}
+  volumes:
+    - name: shared-data
+      persistentVolumeClaim:
+        claimName: shared-data-pvc

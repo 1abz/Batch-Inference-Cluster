@@ -1,0 +1,18 @@
+# Shared staging volume for per-job config YAMLs: written by the
+# data-loader, read by every worker pod. Uses hostPath (not an S3 CSI
+# driver over MinIO) — see README "Design decisions". RWO is fine since
+# Minikube is single-node.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared-data-pvc
+  namespace: mlops
+  labels:
+    app.kubernetes.io/part-of: helical-batch-inference
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,94 @@
+# Values for the official Apache Airflow chart (apache-airflow/airflow)
+#
+#   helm upgrade --install airflow apache-airflow/airflow \
+#     -n mlops -f k8s/airflow-values.yaml
+#
+# Design:
+#   * KubernetesExecutor — no Celery, no Redis; every task instance becomes a
+#     short-lived pod in the mlops namespace.
+#   * DAGs on a small PVC — scripts/06-sync-dags.sh copies dags/ into it.
+#     (git-sync is the production answer; a PVC keeps the local loop fast and
+#     works with a private/uninitialised repo.)
+#   * Task logs on a PVC so the webserver can render logs of completed
+#     executor pods after they are deleted.
+#   * chart rbac.create=true gives scheduler/executor exactly the pod
+#     create/watch/delete permissions they need, namespace-scoped.
+
+executor: KubernetesExecutor
+
+# Static key so webserver/scheduler restarts don't invalidate sessions (local dev).
+webserverSecretKey: "helical-local-dev-only-not-a-real-secret"
+
+# Default admin user (admin/admin) is created by the chart's create-user job.
+
+config:
+  core:
+    load_examples: "False"
+    # fail fast locally instead of hanging forever on a broken pod spec
+  kubernetes_executor:
+    delete_worker_pods: "True"
+    worker_pods_creation_batch_size: "4"
+
+dags:
+  persistence:
+    enabled: true
+    size: 512Mi
+    storageClassName: standard
+    accessMode: ReadWriteOnce   # single-node Minikube: safe for concurrent mounts
+
+logs:
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClassName: standard
+
+# Keep the control plane bounded so the whole stack fits in a 8GiB Minikube VM.
+apiServer:
+  replicas: 1
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {cpu: "1", memory: 2Gi}
+  startupProbe:
+    failureThreshold: 30
+    periodSeconds: 10
+    timeoutSeconds: 20
+  livenessProbe:
+    initialDelaySeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 20
+    periodSeconds: 10
+
+scheduler:
+  replicas: 1
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {cpu: "1", memory: 2Gi}
+  livenessProbe:
+    initialDelaySeconds: 30
+    timeoutSeconds: 20
+    failureThreshold: 10
+    periodSeconds: 60
+
+triggerer:
+  enabled: true
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+
+statsd:
+  enabled: false
+
+# Redis/flower/workers are unused under KubernetesExecutor; the chart disables
+# them automatically based on the executor value.
+
+# The chart runs these as post-install helm hooks by default, which deadlocks
+# against `helm --wait`: helm waits for scheduler/api-server to be Ready, but
+# they block in wait-for-airflow-migrations until the hook runs. Creating them
+# as ordinary resources lets both proceed together.
+migrateDatabaseJob:
+  useHelmHooks: false
+  applyCustomEnv: false
+
+createUserJob:
+  useHelmHooks: false
+  applyCustomEnv: false

@@ -1,0 +1,5 @@
+# Job config consumed by the worker (see worker/worker.py contract).
+job_id: job-a-001
+batch_size: 4
+model_name: mock-embedder-v1
+input_csv: inputs/records_a.csv   # object key inside the team-a bucket

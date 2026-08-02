@@ -1,0 +1,4 @@
+job_id: job-b-001
+batch_size: 8
+model_name: mock-embedder-v1
+input_csv: inputs/records_b.csv   # object key inside the team-b bucket

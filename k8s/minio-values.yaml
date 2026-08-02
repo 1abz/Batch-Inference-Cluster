@@ -1,0 +1,86 @@
+# Values for the Bitnami MinIO chart (oci://registry-1.docker.io/bitnamicharts/minio)
+#
+#   helm upgrade --install minio oci://registry-1.docker.io/bitnamicharts/minio \
+#     -n mlops -f k8s/minio-values.yaml
+#
+# Provisions:
+#   * two buckets: team-a, team-b
+#   * two users, each restricted by an IAM policy to exactly one bucket
+#     (these are the credentials stored in k8s/secrets.yaml)
+#
+# Root credentials are for the admin console only; worker pods never see them.
+
+
+mode: standalone
+
+image:
+  repository: bitnamilegacy/minio
+
+console:
+  image:
+    repository: bitnamilegacy/minio-object-browser
+
+defaultInitContainers:
+  volumePermissions:
+    image:
+      repository: bitnamilegacy/os-shell
+
+auth:
+  rootUser: minioadmin
+  rootPassword: minioadmin123   # local demo only — do not reuse anywhere real
+
+defaultBuckets: "team-a,team-b"
+
+provisioning:
+  enabled: true
+  image:
+    repository: bitnamilegacy/minio
+  policies:
+    - name: team-a-rw
+      statements:
+        - effect: Allow
+          resources:
+            - "arn:aws:s3:::team-a"
+            - "arn:aws:s3:::team-a/*"
+          actions:
+            - "s3:GetObject"
+            - "s3:PutObject"
+            - "s3:ListBucket"
+            - "s3:GetBucketLocation"
+    - name: team-b-rw
+      statements:
+        - effect: Allow
+          resources:
+            - "arn:aws:s3:::team-b"
+            - "arn:aws:s3:::team-b/*"
+          actions:
+            - "s3:GetObject"
+            - "s3:PutObject"
+            - "s3:ListBucket"
+            - "s3:GetBucketLocation"
+  users:
+    - username: team-a-user
+      password: team-a-supersecret
+      disabled: false
+      policies:
+        - team-a-rw
+      setPolicies: true
+    - username: team-b-user
+      password: team-b-supersecret
+      disabled: false
+      policies:
+        - team-b-rw
+      setPolicies: true
+
+persistence:
+  enabled: true
+  size: 2Gi
+  storageClass: standard
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
