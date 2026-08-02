@@ -9,7 +9,7 @@ team-b data.
 
 ```
                        ┌──────────────────────── mlops namespace ────────────────────────┐
-  you ── port-forward ─┤  Airflow webserver/scheduler (KubernetesExecutor)               │
+  you ── port-forward ─┤  Airflow api-server/scheduler (KubernetesExecutor)              │
                        │        │ launches one executor pod per task                     │
                        │        ▼                                                        │
                        │  KubernetesPodOperator ──► worker pod (helical-worker:0.1)      │
@@ -24,14 +24,14 @@ team-b data.
 ## Prerequisites
 
 * Docker, Minikube ≥ 1.32, kubectl, Helm ≥ 3.12
-* ~4 CPUs / 8 GiB free for the Minikube VM
+* ~4 CPUs / 5.7 GiB free for the Minikube VM
 
 ## Quick start
 
 Run the numbered scripts in order (each is idempotent and safe to re-run):
 
 ```bash
-scripts/00-start-minikube.sh      # minikube start --cpus=4 --memory=8192 ...
+scripts/00-start-minikube.sh      # minikube start --cpus=4 --memory=5734mb --disk-size=20g
 scripts/01-bootstrap-k8s.sh       # namespace, RBAC, PVC, per-team secrets
 scripts/02-deploy-minio.sh        # helm install minio  (2 buckets + scoped users)
 scripts/03-deploy-airflow.sh      # helm install airflow (KubernetesExecutor)
@@ -39,6 +39,7 @@ scripts/04-build-worker-image.sh  # docker build inside minikube's daemon
 scripts/05-load-sample-data.sh    # configs -> PVC, CSVs -> buckets (+isolation check)
 scripts/06-sync-dags.sh           # copy dags/ into the DAGs PVC
 scripts/08-trigger-and-verify.sh  # unpause + trigger the DAG, poll, list .npy outputs
+                                   # (07-port-forward.sh runs in a separate terminal — see below)
 scripts/09-fetch-outputs.sh       # pull the .npy files down to outputs/ and print their shape
 ```
 
@@ -143,7 +144,7 @@ instead of leaving it to run indefinitely.
   false`; per-team credentials are the only secrets they ever see. Airflow's
   own RBAC is chart-managed and namespace-scoped.
 * **Bounded resources**: every pod (Airflow control plane, MinIO, workers,
-  loader) declares requests and limits so the stack fits an 8 GiB VM and a
+  loader) declares requests and limits so the stack fits a 5.7 GiB VM and a
   runaway worker can't starve the scheduler.
 * **Known limitation**: plaintext demo credentials in `k8s/secrets.yaml` /
   Helm values; production would use ExternalSecrets or sealed-secrets.
