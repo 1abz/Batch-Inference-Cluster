@@ -1,4 +1,4 @@
-# Helical Platform Challenge — Batch Inference on Minikube + Airflow - Abdulnasir
+# Batch Inference Cluster on Minikube + Airflow 
 
 A local MLOps pipeline: Airflow (KubernetesExecutor) schedules batch-inference
 jobs as Kubernetes pods on Minikube. Each worker reads a job config from a
